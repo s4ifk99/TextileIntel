@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sku_intel
+      POSTGRES_PASSWORD: sku_intel
+      POSTGRES_DB: sku_intel
+    ports:
+      - "5432:5432"
+    volumes:
+      - sku_intel_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sku_intel -d sku_intel"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  streamlit:
+    profiles: ["ui"]
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    ports:
+      - "8501:8501"
+    environment:
+      SKU_INTEL_DATABASE_URL: postgresql+psycopg://sku_intel:sku_intel@postgres:5432/sku_intel
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  sku_intel_pg:
